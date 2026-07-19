@@ -1,0 +1,74 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local ShopPurchase = ReplicatedStorage.ShopPurchase
+
+local bought = {auras = 0, skins = 0, banners = 0}
+local skipped = {auras = 0, skins = 0, banners = 0}
+
+-- 1. BUY ALL AURAS
+print("=== BUYING ALL AURAS ===")
+local AuraEffects = require(ReplicatedStorage.STATS.AuraEffects)
+local ownedAuras = player.Stats.Characters.AurasOwned.Value
+
+for name, data in pairs(AuraEffects) do
+    if type(data) == "table" and data.Rarity and name ~= "Prices" then
+        if not ownedAuras:find(name, 1, true) then
+            ShopPurchase:FireServer("AURA_EFFECT", "BUY", name, 0)
+            bought.auras = bought.auras + 1
+            print("[AURA] Bought: " .. name)
+            task.wait(0.1)
+        else
+            skipped.auras = skipped.auras + 1
+        end
+    end
+end
+
+-- 2. BUY ALL CHARACTER SKINS (WARPAINTS)
+print("\n=== BUYING ALL CHARACTER SKINS ===")
+local characters = ReplicatedStorage.CHARACTERS:GetChildren()
+
+for _, charModel in ipairs(characters) do
+    local charName = charModel.Name
+    for _, skin in ipairs(charModel:GetChildren()) do
+        if skin:IsA("Model") and skin.Name ~= "Default" and skin:FindFirstChild("Settings") then
+            local skinName = skin.Name
+            local owned = player.Stats.Characters.Owned:FindFirstChild(charName)
+            local alreadyOwned = false
+            if owned and owned:FindFirstChild("SkinsOwned") then
+                alreadyOwned = owned.SkinsOwned.Value:find(skinName, 1, true) ~= nil
+            end
+            if not alreadyOwned then
+                ShopPurchase:FireServer("CHARACTER_SKINS", "RENT", skinName, charName)
+                bought.skins = bought.skins + 1
+                print("[SKIN] Bought: " .. skinName .. " for " .. charName)
+                task.wait(0.1)
+            else
+                skipped.skins = skipped.skins + 1
+            end
+        end
+    end
+end
+
+-- 3. BUY ALL BANNERS
+print("\n=== BUYING ALL BANNERS ===")
+local ProfileBanners = require(ReplicatedStorage.STATS.ProfileBanners)
+local ownedBanners = player.Stats.BannersOwned.Value
+
+for name, data in pairs(ProfileBanners) do
+    if type(data) == "table" and data.ImageId then
+        if not ownedBanners:find(name, 1, true) then
+            ShopPurchase:FireServer("BANNER", "BUY", name, 0)
+            bought.banners = bought.banners + 1
+            print("[BANNER] Bought: " .. name)
+            task.wait(0.1)
+        else
+            skipped.banners = skipped.banners + 1
+        end
+    end
+end
+
+print("\n=== DONE ===")
+print("Auras: " .. bought.auras .. " bought, " .. skipped.auras .. " already owned")
+print("Skins: " .. bought.skins .. " bought, " .. skipped.skins .. " already owned")
+print("Banners: " .. bought.banners .. " bought, " .. skipped.banners .. " already owned")
